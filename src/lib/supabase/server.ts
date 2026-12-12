@@ -1,15 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getPublicEnv } from "@/lib/env";
+import { createLocalDbClient } from "@/lib/local-db/client";
 import type { Database } from "@/lib/supabase/types";
 
-/** Create an SSR-aware Supabase client backed by Next.js request cookies. */
+/**
+ * Create a server-side database client:
+ * uses Supabase PostgreSQL when configured, or local SQLite (data/club-desk.db) out of the box.
+ */
 export async function createServerSupabaseClient() {
   const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY } =
     getPublicEnv();
 
   if (!NEXT_PUBLIC_SUPABASE_URL || !NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return null;
+    return createLocalDbClient();
   }
 
   const cookieStore = await cookies();

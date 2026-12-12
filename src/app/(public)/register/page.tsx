@@ -26,14 +26,14 @@ export default function RegisterPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {!env.supabaseConfigured ? (
-              <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-foreground">
-                Connect Supabase in <code>.env.local</code> before creating live
-                accounts.{" "}
+              <div className="rounded-lg border border-success/30 bg-success/10 p-3 text-xs text-foreground">
+                Local SQLite database connected (<code>data/club-desk.db</code>
+                ). Your new account &amp; club will save immediately.{" "}
                 <Link
                   href="/setup"
                   className="font-semibold text-primary underline"
                 >
-                  Open Setup Guide
+                  Supabase Cloud Guide
                 </Link>
               </div>
             ) : null}

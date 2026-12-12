@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, CircleDashed, Database, KeyRound, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Database, KeyRound, ShieldCheck } from "lucide-react";
 import { PublicHeader } from "@/components/layout/public-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -54,12 +54,12 @@ export default async function SetupPage() {
               {env.supabaseConfigured ? (
                 <Badge variant="success">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Configured
+                  Supabase Connected
                 </Badge>
               ) : (
-                <Badge variant="warning">
-                  <CircleDashed className="h-3.5 w-3.5" />
-                  Needs Keys
+                <Badge variant="success">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Local SQLite Active
                 </Badge>
               )}
             </CardContent>

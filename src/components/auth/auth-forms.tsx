@@ -142,6 +142,67 @@ export function LoginForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
   );
 }
 
+const LOCAL_STARTER_ACCOUNTS = [
+  { email: "admin@clubdesk.local", label: "Admin (Aarav Sharma)" },
+  { email: "secretary@clubdesk.local", label: "Secretary (Priya Nair)" },
+  { email: "lead@clubdesk.local", label: "Team Lead (Rohan Verma)" },
+  { email: "member@clubdesk.local", label: "Member (Ananya Iyer)" },
+] as const;
+
+export function LocalQuickLoginButtons({
+  nextPath = "/dashboard",
+}: {
+  nextPath?: string;
+}) {
+  const router = useRouter();
+  const [busyEmail, setBusyEmail] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+
+  async function quickSignIn(email: string) {
+    setError(null);
+    setBusyEmail(email);
+    const res = await loginAction({ email, password: "ClubDesk2026!" });
+    setBusyEmail(null);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    router.push(nextPath);
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-2.5 rounded-lg border border-border bg-muted/40 p-3.5">
+      <p className="text-xs font-semibold text-foreground">
+        Local SQLite Quick Sign-In (Nova Makers Club)
+      </p>
+      <p className="text-[11px] text-muted-foreground">
+        Pre-seeded local accounts (password: <code>ClubDesk2026!</code>). All
+        edits save directly to <code>data/club-desk.db</code>.
+      </p>
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      <div className="grid grid-cols-2 gap-2">
+        {LOCAL_STARTER_ACCOUNTS.map((acc) => (
+          <Button
+            key={acc.email}
+            type="button"
+            variant="outline"
+            size="sm"
+            className="justify-start text-xs"
+            disabled={busyEmail !== null}
+            onClick={() => quickSignIn(acc.email)}
+          >
+            {busyEmail === acc.email ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : null}
+            <span className="truncate">{acc.label}</span>
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function RegisterForm() {
   const router = useRouter();
   const [feedback, setFeedback] = React.useState<{

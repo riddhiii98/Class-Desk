@@ -105,8 +105,7 @@ export default async function LandingPage() {
 
       {!auth.configured ? (
         <div className="border-b border-warning/30 bg-warning/10 px-4 py-2.5 text-center text-xs font-medium text-foreground">
-          Database not connected yet — connect your Supabase project to enable live
-          authentication &amp; persistence.{" "}
+          Database setup pending.{" "}
           <Link
             href="/setup"
             className="font-semibold text-primary underline underline-offset-4"
@@ -114,7 +113,20 @@ export default async function LandingPage() {
             Open Setup Guide
           </Link>
         </div>
-      ) : null}
+      ) : (
+        <div className="border-b border-success/30 bg-success/10 px-4 py-2.5 text-center text-xs font-medium text-foreground">
+          Database Connected —{" "}
+          {process.env.NEXT_PUBLIC_SUPABASE_URL
+            ? "Supabase PostgreSQL active."
+            : "Local SQLite database active (pre-seeded Nova Makers Club ready to edit & test)."}{" "}
+          <Link
+            href={auth.user ? "/dashboard" : "/login"}
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            {auth.user ? "Open Dashboard" : "Sign In / Register"}
+          </Link>
+        </div>
+      )}
 
       <main>
         {/* Hero Section */}

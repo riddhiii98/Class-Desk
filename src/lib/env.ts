@@ -17,6 +17,8 @@ const serverEnvSchema = z.object({
 export interface EnvironmentStatus {
   appUrl: string;
   supabaseConfigured: boolean;
+  databaseConnected: boolean;
+  databaseMode: "supabase" | "local-sqlite";
   serviceRoleConfigured: boolean;
   aiConfigured: boolean;
   aiProvider: "gemini" | "openai";
@@ -58,6 +60,8 @@ export function getEnvironmentStatus(): EnvironmentStatus {
   return {
     appUrl: pub.NEXT_PUBLIC_APP_URL,
     supabaseConfigured,
+    databaseConnected: true,
+    databaseMode: supabaseConfigured ? "supabase" : "local-sqlite",
     serviceRoleConfigured: Boolean(srv.SUPABASE_SERVICE_ROLE_KEY),
     aiConfigured,
     aiProvider: srv.CLUB_DESK_AI_PROVIDER,

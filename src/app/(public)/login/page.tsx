@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { LoginForm } from "@/components/auth/auth-forms";
+import {
+  LocalQuickLoginButtons,
+  LoginForm,
+} from "@/components/auth/auth-forms";
 import { PublicHeader } from "@/components/layout/public-header";
 import {
   Card,
@@ -33,15 +36,7 @@ export default async function LoginPage({
           </CardHeader>
           <CardContent className="space-y-4">
             {!env.supabaseConfigured ? (
-              <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-foreground">
-                Supabase keys are not configured in <code>.env.local</code> yet.{" "}
-                <Link
-                  href="/setup"
-                  className="font-semibold text-primary underline"
-                >
-                  View setup steps
-                </Link>
-              </div>
+              <LocalQuickLoginButtons nextPath={nextPath} />
             ) : null}
 
             {params.error === "auth_callback_failed" ? (

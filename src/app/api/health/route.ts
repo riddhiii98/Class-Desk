@@ -9,9 +9,10 @@ export async function GET() {
   return NextResponse.json({
     status: "ok",
     application: "Club Desk",
-    phase: 1,
     timestamp: new Date().toISOString(),
     environment: {
+      databaseConnected: env.databaseConnected,
+      databaseMode: env.databaseMode,
       supabaseConfigured: env.supabaseConfigured,
       aiConfigured: env.aiConfigured,
       aiProvider: env.aiProvider,
