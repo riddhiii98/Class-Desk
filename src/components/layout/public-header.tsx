@@ -12,15 +12,15 @@ export function PublicHeader({ isAuthenticated }: PublicHeaderProps) {
     <header className="sticky top-0 z-40 border-b border-border bg-card/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-xs">
             <Layers className="h-5 w-5" />
           </div>
           <div>
             <span className="block text-sm font-bold tracking-tight text-foreground">
-              Club Desk
+              ClubDesk.com
             </span>
             <span className="block text-[11px] text-muted-foreground">
-              Sync Sphere · PS-01
+              Every Club. Everything Organized.
             </span>
           </div>
         </Link>

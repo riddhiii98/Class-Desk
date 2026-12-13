@@ -19,9 +19,11 @@ export default function RegisterPage() {
       <main className="mx-auto flex max-w-md flex-col justify-center px-4 py-12">
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">Create your Club Desk account</CardTitle>
+            <CardTitle className="text-xl">
+              Create your ClubDesk.com account
+            </CardTitle>
             <CardDescription>
-              Set up your profile and launch a shared workspace for your club.
+              Set up your profile to join your club workspace.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

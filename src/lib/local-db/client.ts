@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -752,7 +753,11 @@ export function createLocalDbClient(): SupabaseClient<Database> {
           async upload(storagePath: string, file: File) {
             try {
               const safePath = storagePath.replace(/\.\./g, "_");
-              const dest = path.join(process.cwd(), "data", "uploads", bucket, safePath);
+              const uploadRoot =
+                process.env.VERCEL === "1" || process.env.AWS_LAMBDA_FUNCTION_NAME
+                  ? path.join(os.tmpdir(), "club-desk-data", "uploads")
+                  : path.join(process.cwd(), "data", "uploads");
+              const dest = path.join(uploadRoot, bucket, safePath);
               fs.mkdirSync(path.dirname(dest), { recursive: true });
               const buffer = Buffer.from(await file.arrayBuffer());
               fs.writeFileSync(dest, buffer);

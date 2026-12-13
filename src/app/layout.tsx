@@ -4,11 +4,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Club Desk — One Platform. Every Club. Everything Organized.",
-    template: "%s | Club Desk",
+    default: "ClubDesk.com — One Platform. Every Club. Everything Organized.",
+    template: "%s | ClubDesk.com",
   },
   description:
-    "Shared workspace for college club secretaries, team leads, and members to coordinate events, tasks, deadlines, and blockers.",
+    "ClubDesk.com is the shared workspace for college club team leaders, admins, and members to coordinate events, tasks, deadlines, and blockers.",
 };
 
 export default function RootLayout({

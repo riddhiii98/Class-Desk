@@ -102,7 +102,7 @@ export function DashboardCharts({
                   <Tooltip />
                   <Bar
                     dataKey="completion"
-                    fill="#2563EB"
+                    fill="#1D4ED8"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>

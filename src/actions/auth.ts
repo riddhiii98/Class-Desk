@@ -1,10 +1,29 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getPublicEnv } from "@/lib/env";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+async function resolveAppOrigin(): Promise<string> {
+  const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
+  try {
+    const hdrs = await headers();
+    const host = hdrs.get("x-forwarded-host") ?? hdrs.get("host");
+    const proto = hdrs.get("x-forwarded-proto") ?? "https";
+    if (host && !host.startsWith("localhost")) {
+      return `${proto}://${host}`;
+    }
+    if (host) {
+      return `http://${host}`;
+    }
+  } catch {
+    // Fallback outside request context
+  }
+  return NEXT_PUBLIC_APP_URL;
+}
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -98,12 +117,12 @@ export async function registerAction(formData: {
     };
   }
 
-  const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
+  const appOrigin = await resolveAppOrigin();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${NEXT_PUBLIC_APP_URL}/auth/callback`,
+      emailRedirectTo: `${appOrigin}/auth/callback`,
       data: {
         full_name: parsed.data.fullName,
       },
@@ -163,11 +182,11 @@ export async function forgotPasswordAction(formData: {
     };
   }
 
-  const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
+  const appOrigin = await resolveAppOrigin();
   const { error } = await supabase.auth.resetPasswordForEmail(
     parsed.data.email,
     {
-      redirectTo: `${NEXT_PUBLIC_APP_URL}/auth/callback?next=/reset-password`,
+      redirectTo: `${appOrigin}/auth/callback?next=/reset-password`,
     }
   );
 

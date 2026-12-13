@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   LocalQuickLoginButtons,
@@ -26,10 +27,26 @@ export default async function LoginPage({
   return (
     <div className="min-h-screen bg-background">
       <PublicHeader isAuthenticated={false} />
-      <main className="mx-auto flex max-w-md flex-col justify-center px-4 py-14">
-        <Card>
+      <main className="mx-auto grid max-w-4xl items-center gap-8 px-4 py-12 md:grid-cols-12">
+        <div className="hidden md:col-span-6 md:block">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card p-3 shadow-sm">
+            <Image
+              src="/images/hero-workspace.svg"
+              alt="ClubDesk.com Workspace Preview"
+              width={640}
+              height={440}
+              unoptimized
+              className="h-auto w-full rounded-xl"
+            />
+          </div>
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            ClubDesk.com — Coordinated club events, tasks &amp; blocker radar.
+          </p>
+        </div>
+
+        <Card className="md:col-span-6">
           <CardHeader>
-            <CardTitle className="text-xl">Sign in to Club Desk</CardTitle>
+            <CardTitle className="text-xl">Sign in to ClubDesk.com</CardTitle>
             <CardDescription>
               Access your club&apos;s events, tasks, and blocker board.
             </CardDescription>

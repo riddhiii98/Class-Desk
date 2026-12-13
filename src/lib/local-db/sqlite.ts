@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -30,6 +31,9 @@ let initializedPath: string | null = null;
 function resolveDbPath(): string {
   const custom = process.env.CLUB_DESK_LOCAL_DB_PATH?.trim();
   if (custom) return custom;
+  if (process.env.VERCEL === "1" || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join(os.tmpdir(), "club-desk-data", "club-desk.db");
+  }
   return path.join(process.cwd(), "data", "club-desk.db");
 }
 

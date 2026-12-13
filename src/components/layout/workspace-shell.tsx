@@ -109,13 +109,13 @@ export function WorkspaceShell({
       {/* Brand Header */}
       <div className="flex h-16 items-center justify-between border-b border-border px-4">
         <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-xs">
             <Layers className="h-5 w-5" />
           </div>
           {!collapsed ? (
             <div className="min-w-0">
               <span className="block truncate text-sm font-bold text-foreground">
-                Club Desk
+                ClubDesk.com
               </span>
               <span className="block truncate text-[11px] text-muted-foreground">
                 {activeClub?.termLabel ?? "Workspace"}

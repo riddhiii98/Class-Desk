@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 export const LOCAL_SESSION_COOKIE = "club_desk_local_session";
@@ -12,7 +13,11 @@ function getSessionSecret(): string {
   if (envSecret) return envSecret;
   if (cachedSecret) return cachedSecret;
 
-  const secretPath = path.join(process.cwd(), "data", ".local-secret");
+  const baseDir =
+    process.env.VERCEL === "1" || process.env.AWS_LAMBDA_FUNCTION_NAME
+      ? path.join(os.tmpdir(), "club-desk-data")
+      : path.join(process.cwd(), "data");
+  const secretPath = path.join(baseDir, ".local-secret");
   try {
     if (fs.existsSync(secretPath)) {
       const existing = fs.readFileSync(secretPath, "utf8").trim();

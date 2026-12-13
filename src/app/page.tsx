@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -5,7 +6,7 @@ import {
   CalendarDays,
   CheckCircle2,
   CheckSquare,
-  Database,
+  Globe,
   Layers,
   Megaphone,
   ShieldCheck,
@@ -35,7 +36,7 @@ const MODULES = [
     icon: AlertTriangle,
     title: "Blocker Radar",
     description:
-      "Let members escalate bottlenecks early so secretaries and team leads can assign resolution owners before deadlines slip.",
+      "Escalate bottlenecks early so Admins and Team Leaders can assign resolution owners before deadlines slip.",
   },
   {
     icon: Users,
@@ -53,45 +54,72 @@ const MODULES = [
     icon: Sparkles,
     title: "Health Summaries & AI",
     description:
-      "Deterministic event health scoring plus an optional approval-gated CLUB DESK AI assistant for planning and digests.",
+      "Deterministic event health scoring plus an approval-gated CLUB DESK AI assistant for planning and digests.",
+  },
+];
+
+const SHOWCASE_CARDS = [
+  {
+    image: "/images/feature-events.svg",
+    alt: "ClubDesk.com Event Planning & Checklists",
+    badge: "Event Timelines",
+    title: "Structured Event Checklists",
+    description:
+      "Monitor preparation progress, assigned teams, and event health scores at a glance.",
+  },
+  {
+    image: "/images/feature-blockers.svg",
+    alt: "ClubDesk.com Blocker Radar",
+    badge: "Blocker Radar",
+    title: "Zero Silent Bottlenecks",
+    description:
+      "Surface critical approvals and vendor delays prominently until resolved.",
+  },
+  {
+    image: "/images/feature-ai.svg",
+    alt: "ClubDesk.com AI Assistant",
+    badge: "CLUB DESK AI",
+    title: "Smart Event & Digest Planning",
+    description:
+      "Generate checklists, break down responsibilities, and review weekly summaries.",
   },
 ];
 
 const ROLES = [
   {
-    role: "Admin",
-    badge: "Full Workspace Control",
+    role: "Team Leader",
+    badge: "Full Control + Create Clubs",
     points: [
-      "Manage club settings and member roles",
-      "Create and oversee all events, teams, and reports",
-      "Enforce workspace permissions across every module",
+      "Add new club workspaces to ClubDesk.com",
+      "Create and manage all events, tasks, teams & blockers",
+      "Approve AI plans, generate reports & manage members",
+    ],
+  },
+  {
+    role: "Admin",
+    badge: "Full Club Operations",
+    points: [
+      "Edit club settings, member roles, events & tasks",
+      "Resolve blockers, publish announcements & run AI",
+      "Generate and export event progress reports",
     ],
   },
   {
     role: "Secretary",
-    badge: "Operations & Events",
+    badge: "Read-Only Observer",
     points: [
-      "Create and schedule club events with checklists",
-      "Assign responsibilities and publish announcements",
-      "Monitor event health and generate progress summaries",
-    ],
-  },
-  {
-    role: "Team Lead",
-    badge: "Execution & Blockers",
-    points: [
-      "Manage assigned teams and delegate tasks",
-      "Track approaching and overdue deadlines",
-      "Review and resolve team blockers quickly",
+      "View all club events, checklists, and progress health",
+      "Inspect task deadlines, team rosters, and reports",
+      "Stay informed without modifying official records",
     ],
   },
   {
     role: "Member",
-    badge: "Contributors",
+    badge: "Read-Only Access",
     points: [
-      "View assigned tasks and upcoming deadlines",
-      "Update task progress and collaborate via comments",
-      "Report blockers early and receive notifications",
+      "View assigned tasks, owners, and upcoming deadlines",
+      "Check event venues, calendar schedules & announcements",
+      "Follow workspace progress out of scattered group chats",
     ],
   },
 ];
@@ -103,147 +131,118 @@ export default async function LandingPage() {
     <div className="min-h-screen bg-background">
       <PublicHeader isAuthenticated={Boolean(auth.user)} />
 
-      {!auth.configured ? (
-        <div className="border-b border-warning/30 bg-warning/10 px-4 py-2.5 text-center text-xs font-medium text-foreground">
-          Database setup pending.{" "}
-          <Link
-            href="/setup"
-            className="font-semibold text-primary underline underline-offset-4"
-          >
-            Open Setup Guide
-          </Link>
-        </div>
-      ) : (
-        <div className="border-b border-success/30 bg-success/10 px-4 py-2.5 text-center text-xs font-medium text-foreground">
-          Database Connected —{" "}
-          {process.env.NEXT_PUBLIC_SUPABASE_URL
-            ? "Supabase PostgreSQL active."
-            : "Local SQLite database active (pre-seeded Nova Makers Club ready to edit & test)."}{" "}
-          <Link
-            href={auth.user ? "/dashboard" : "/login"}
-            className="font-semibold text-primary underline underline-offset-4"
-          >
-            {auth.user ? "Open Dashboard" : "Sign In / Register"}
-          </Link>
-        </div>
-      )}
-
       <main>
-        {/* Hero Section */}
-        <section className="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 lg:pt-20">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <Badge variant="secondary" className="mb-4 px-3 py-1">
-                <Layers className="h-3.5 w-3.5" />
-                One Platform. Every Club. Everything Organized.
-              </Badge>
-              <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-                Keep club events, owners, and blockers out of scattered group chats.
-              </h1>
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Club Desk gives college club secretaries, team leads, and members a
-                structured workspace for event timelines, assigned tasks, blocker
-                resolution, and clear progress summaries.
-              </p>
+        {/* Hero Section with Rich Cobalt/Indigo/Teal Accent */}
+        <section className="relative overflow-hidden border-b border-border bg-gradient-to-br from-primary/8 via-background to-secondary/10 pb-16 pt-12 lg:pt-18">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="grid items-center gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-6">
+                <Badge variant="default" className="mb-4 px-3 py-1">
+                  <Globe className="h-3.5 w-3.5" />
+                  ClubDesk.com · Every Club. Everything Organized.
+                </Badge>
+                <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+                  Keep club events, owners, and blockers out of scattered group
+                  chats.
+                </h1>
+                <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                  ClubDesk.com gives college club team leaders, admins, and
+                  members one structured workspace for event timelines, assigned
+                  tasks, blocker resolution, and automated progress summaries.
+                </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                {auth.user ? (
-                  <Link
-                    href="/dashboard"
-                    className={buttonVariants({ size: "lg" })}
-                  >
-                    Go to Dashboard
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                ) : (
-                  <>
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  {auth.user ? (
                     <Link
-                      href="/register"
+                      href="/dashboard"
                       className={buttonVariants({ size: "lg" })}
                     >
-                      Create Club Workspace
+                      Open Dashboard
                       <ArrowRight className="h-4 w-4" />
                     </Link>
-                    <Link
-                      href="/login"
-                      className={buttonVariants({ variant: "outline", size: "lg" })}
-                    >
-                      Sign In
-                    </Link>
-                  </>
-                )}
-                <Link
-                  href="/setup"
-                  className={buttonVariants({ variant: "ghost", size: "lg" })}
-                >
-                  <Database className="h-4 w-4" />
-                  Supabase Setup
-                </Link>
+                  ) : (
+                    <>
+                      <Link
+                        href="/login"
+                        className={buttonVariants({ size: "lg" })}
+                      >
+                        Sign In to Workspace
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                      <Link
+                        href="/register"
+                        className={buttonVariants({
+                          variant: "outline",
+                          size: "lg",
+                        })}
+                      >
+                        Create Account
+                      </Link>
+                    </>
+                  )}
+                  <Link
+                    href="/setup"
+                    className={buttonVariants({ variant: "ghost", size: "lg" })}
+                  >
+                    <Layers className="h-4 w-4" />
+                    Cloud Setup
+                  </Link>
+                </div>
+              </div>
+
+              {/* Hero Visual Illustration */}
+              <div className="lg:col-span-6">
+                <div className="overflow-hidden rounded-2xl border border-border bg-card p-2 shadow-lg">
+                  <Image
+                    src="/images/hero-workspace.svg"
+                    alt="ClubDesk.com Shared Club Workspace Dashboard Preview"
+                    width={640}
+                    height={440}
+                    unoptimized
+                    priority
+                    className="h-auto w-full rounded-xl"
+                  />
+                </div>
               </div>
             </div>
+          </div>
+        </section>
 
-            {/* Illustrative Preview Card */}
-            <div className="lg:col-span-5">
-              <Card className="overflow-hidden border-border shadow-md">
-                <CardHeader className="border-b border-border bg-muted/40 pb-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Illustrative Workspace Preview
-                      </p>
-                      <CardTitle className="mt-1 text-base">
-                        Annual Tech Summit · Prep Health
-                      </CardTitle>
-                    </div>
-                    <Badge variant="success">On Track</Badge>
-                  </div>
+        {/* Visual Showcase Strip */}
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <div className="grid gap-6 md:grid-cols-3">
+            {SHOWCASE_CARDS.map((item) => (
+              <Card key={item.title} className="overflow-hidden">
+                <div className="border-b border-border bg-muted/30 p-3">
+                  <Image
+                    src={item.image}
+                    alt={item.alt}
+                    width={400}
+                    height={220}
+                    unoptimized
+                    className="h-40 w-full rounded-lg object-cover"
+                  />
+                </div>
+                <CardHeader className="pb-2">
+                  <Badge variant="secondary" className="w-fit">
+                    {item.badge}
+                  </Badge>
+                  <CardTitle className="mt-2">{item.title}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4 pt-5">
-                  <div className="grid grid-cols-3 gap-2.5 text-center">
-                    <div className="rounded-lg border border-border bg-background p-3">
-                      <p className="text-xl font-bold text-foreground">18</p>
-                      <p className="text-[11px] text-muted-foreground">Tasks</p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-background p-3">
-                      <p className="text-xl font-bold text-success">14</p>
-                      <p className="text-[11px] text-muted-foreground">Completed</p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-background p-3">
-                      <p className="text-xl font-bold text-destructive">1</p>
-                      <p className="text-[11px] text-muted-foreground">Blocker</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between rounded-lg border border-border p-3 text-xs">
-                      <div className="flex items-center gap-2.5">
-                        <CheckCircle2 className="h-4 w-4 text-success" />
-                        <span className="font-medium text-foreground">
-                          Auditorium AV &amp; Mic Check
-                        </span>
-                      </div>
-                      <Badge variant="muted">Logistics Lead</Badge>
-                    </div>
-                    <div className="flex items-center justify-between rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs">
-                      <div className="flex items-center gap-2.5">
-                        <AlertTriangle className="h-4 w-4 text-destructive" />
-                        <span className="font-medium text-foreground">
-                          Waiting on Dean Office Approval
-                        </span>
-                      </div>
-                      <Badge variant="destructive">Critical</Badge>
-                    </div>
-                  </div>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {item.description}
+                  </p>
                 </CardContent>
               </Card>
-            </div>
+            ))}
           </div>
         </section>
 
         {/* Modules Grid */}
         <section
           id="features"
-          className="border-t border-border bg-card/50 py-16"
+          className="border-t border-border bg-card/60 py-16"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
@@ -251,8 +250,8 @@ export default async function LandingPage() {
                 Built for how student clubs actually run
               </h2>
               <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-                Every deadline, owner, and escalation lives in one shared source of
-                truth—not buried 400 messages deep in a chat thread.
+                Every deadline, owner, and escalation lives in one shared source
+                of truth—not buried 400 messages deep in a chat thread.
               </p>
             </div>
 
@@ -260,9 +259,9 @@ export default async function LandingPage() {
               {MODULES.map((mod) => {
                 const Icon = mod.icon;
                 return (
-                  <Card key={mod.title} className="transition-shadow hover:shadow-sm">
+                  <Card key={mod.title} className="transition-shadow hover:shadow-md">
                     <CardHeader>
-                      <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-primary/15 to-secondary/15 text-primary">
                         <Icon className="h-5 w-5" />
                       </div>
                       <CardTitle>{mod.title}</CardTitle>
@@ -285,16 +284,16 @@ export default async function LandingPage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                  Server-Enforced Role-Based Access
+                  Strict Role-Based Access Control
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-                  Backed by PostgreSQL Row Level Security so members never see another
-                  club&apos;s data or escalate their own permissions.
+                  Only Team Leaders and Admins can modify club features, and only
+                  Team Leaders can add new clubs to ClubDesk.com.
                 </p>
               </div>
               <Badge variant="default" className="px-3 py-1">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                RLS + Server Guards
+                Server Guards + RLS
               </Badge>
             </div>
 
@@ -311,7 +310,7 @@ export default async function LandingPage() {
                     <ul className="space-y-2 text-xs leading-relaxed text-muted-foreground">
                       {item.points.map((pt) => (
                         <li key={pt} className="flex items-start gap-2">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
                           <span>{pt}</span>
                         </li>
                       ))}
@@ -327,12 +326,11 @@ export default async function LandingPage() {
       <footer className="border-t border-border bg-card py-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-muted-foreground sm:px-6">
           <p>
-            Club Desk (Sync Sphere PS-01) — One Platform. Every Club. Everything
-            Organized.
+            ClubDesk.com — One Platform. Every Club. Everything Organized.
           </p>
           <div className="flex items-center gap-4">
             <Link href="/setup" className="hover:text-foreground">
-              Setup Guide
+              Cloud Setup
             </Link>
             <Link href="/login" className="hover:text-foreground">
               Sign In
