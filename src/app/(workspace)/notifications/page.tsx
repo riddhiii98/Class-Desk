@@ -4,6 +4,7 @@ import {
   type NotificationItemView,
 } from "@/components/notifications/notifications-workspace";
 import { getAuthContext } from "@/lib/auth/session";
+import { canModifyFeatures } from "@/lib/constants/roles";
 import {
   parseNotificationPreferences,
   syncDeadlineNotificationsForMember,
@@ -66,6 +67,7 @@ export default async function NotificationsPage() {
       <NotificationsWorkspace
         notifications={items}
         initialPreferences={prefs}
+        canEdit={canModifyFeatures(auth.activeMembership.role)}
       />
     </div>
   );

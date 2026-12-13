@@ -43,10 +43,7 @@ export default async function MembersPage() {
     auth.activeMembership.role,
     "members:manage"
   );
-  const canAddMembers = hasPermission(
-    auth.activeMembership.role,
-    "events:manage"
-  );
+  const canAddMembers = canManageRoles;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -82,8 +79,8 @@ export default async function MembersPage() {
           <CardTitle>Active Club Members</CardTitle>
           <CardDescription>
             {canManageRoles
-              ? "As Admin, you can update member roles cleanly with database RLS enforcement."
-              : "Role changes are restricted to Club Admins."}
+              ? "As Admin or Team Leader, you can update member roles cleanly."
+              : "Role changes are restricted to Club Admins and Team Leaders."}
           </CardDescription>
         </CardHeader>
         <CardContent>

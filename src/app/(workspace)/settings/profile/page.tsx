@@ -9,12 +9,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getAuthContext } from "@/lib/auth/session";
+import { canModifyFeatures } from "@/lib/constants/roles";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProfileSettingsPage() {
   const auth = await getAuthContext();
   if (!auth.user) redirect("/login");
+  const canEdit = auth.memberships.some((m) => canModifyFeatures(m.role));
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -38,6 +40,7 @@ export default async function ProfileSettingsPage() {
         </CardHeader>
         <CardContent>
           <ProfileForm
+            canEdit={canEdit}
             initial={{
               fullName: auth.profile?.full_name ?? "",
               email: auth.user.email ?? "",

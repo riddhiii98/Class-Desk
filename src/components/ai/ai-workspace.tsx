@@ -75,6 +75,9 @@ export function AiWorkspace({
   const [mode, setMode] = React.useState<AiMode>("event_planner");
   const [loading, setLoading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [resultEngine, setResultEngine] = React.useState<"llm" | "rule-based">(
+    aiConfigured ? "llm" : "rule-based"
+  );
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
 
@@ -121,12 +124,14 @@ export function AiWorkspace({
       const json = (await response.json()) as {
         ok: boolean;
         message?: string;
+        engine?: "llm" | "rule-based";
         suggestion?: unknown;
       };
       if (!response.ok || !json.ok) {
         setError(json.message ?? "AI request failed.");
         return null;
       }
+      if (json.engine) setResultEngine(json.engine);
       return json.suggestion;
     } catch {
       setError("Network error while contacting CLUB DESK AI.");
@@ -254,11 +259,10 @@ export function AiWorkspace({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Role Restriction</CardTitle>
+          <CardTitle>Read-Only Role Restriction</CardTitle>
           <CardDescription>
-            CLUB DESK AI is available to Club Admins, Secretaries, and Team
-            Leads. All core tasks, events, and blocker tools remain available to
-            you.
+            Only Club Admins and Team Leaders can run or save CLUB DESK AI
+            actions. All club views remain readable to you.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -268,19 +272,20 @@ export function AiWorkspace({
   return (
     <div className="space-y-6">
       {!aiConfigured ? (
-        <Card className="border-warning/40 bg-warning/5">
+        <Card className="border-primary/30 bg-primary/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <KeyRound className="h-4 w-4 text-warning" />
-              AI Provider Setup Required
+              <KeyRound className="h-4 w-4 text-primary" />
+              Rule-Based Workspace Engine Active
             </CardTitle>
             <CardDescription>
-              CLUB DESK AI is currently inactive because{" "}
+              All 5 assistant tools are working now using deterministic
+              workspace rules and live database records. Add{" "}
               <code>
                 {aiProvider === "openai" ? "OPENAI_API_KEY" : "GEMINI_API_KEY"}
               </code>{" "}
-              is not configured in <code>.env.local</code>. The rest of Club
-              Desk remains 100% operational without AI.
+              in <code>.env.local</code> anytime to upgrade to live LLM
+              generation.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -386,7 +391,7 @@ export function AiWorkspace({
                 </div>
                 <Button
                   type="submit"
-                  disabled={!aiConfigured || loading}
+                  disabled={loading}
                   className="w-full"
                 >
                   {loading ? (
@@ -409,7 +414,11 @@ export function AiWorkspace({
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>Suggested Plan Preview</CardTitle>
-                <Badge variant="secondary">AI Suggestion · Unsaved</Badge>
+                <Badge variant="secondary">
+                  {resultEngine === "llm"
+                    ? "AI Suggestion · Unsaved"
+                    : "Rule-Based Suggestion · Unsaved"}
+                </Badge>
               </div>
               <CardDescription>
                 Select the checklist items and tasks you approve to create.
@@ -503,8 +512,8 @@ export function AiWorkspace({
                     </Button>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      Only Admins or Secretaries can create events from AI
-                      plans.
+                      Only Admins or Team Leaders can create events from
+                      assistant plans.
                     </p>
                   )}
                 </div>
@@ -553,7 +562,7 @@ export function AiWorkspace({
                 </div>
                 <Button
                   type="submit"
-                  disabled={!aiConfigured || loading}
+                  disabled={loading}
                   className="w-full"
                 >
                   {loading ? (
@@ -571,7 +580,11 @@ export function AiWorkspace({
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>Suggested Subtasks</CardTitle>
-                <Badge variant="secondary">AI Suggestion · Unsaved</Badge>
+                <Badge variant="secondary">
+                  {resultEngine === "llm"
+                    ? "AI Suggestion · Unsaved"
+                    : "Rule-Based Suggestion · Unsaved"}
+                </Badge>
               </div>
             </CardHeader>
             <CardContent>
@@ -649,7 +662,7 @@ export function AiWorkspace({
             </div>
             <Button
               type="button"
-              disabled={!aiConfigured || loading}
+              disabled={loading}
               onClick={runBlockerAssistant}
             >
               {loading ? (
@@ -732,7 +745,7 @@ export function AiWorkspace({
                 </Select>
                 <Button
                   type="submit"
-                  disabled={!aiConfigured || loading || !summaryEventId}
+                  disabled={loading || !summaryEventId}
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -745,7 +758,7 @@ export function AiWorkspace({
             ) : (
               <Button
                 type="button"
-                disabled={!aiConfigured || loading}
+                disabled={loading}
                 onClick={runWeeklySummary}
               >
                 {loading ? (

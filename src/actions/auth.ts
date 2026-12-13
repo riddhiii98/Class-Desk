@@ -114,12 +114,6 @@ export async function registerAction(formData: {
     return { ok: false, message: error.message };
   }
 
-  if (data.session && parsed.data.clubName && parsed.data.clubName.length >= 2) {
-    await supabase.rpc("create_club_workspace", {
-      p_name: parsed.data.clubName,
-    });
-  }
-
   revalidatePath("/", "layout");
 
   if (!data.session) {

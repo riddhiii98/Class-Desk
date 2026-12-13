@@ -25,12 +25,8 @@ begin
   end if;
 
   v_caller_role := public.get_club_role(p_club_id);
-  if v_caller_role is null or v_caller_role not in ('admin', 'secretary') then
-    raise exception 'Only club admins or secretaries can add members';
-  end if;
-
-  if v_caller_role = 'secretary' and p_role in ('admin', 'secretary') then
-    raise exception 'Secretaries can only assign Team Lead or Member roles';
+  if v_caller_role is null or v_caller_role not in ('admin', 'team_lead') then
+    raise exception 'Only club admins or team leaders can add members';
   end if;
 
   select p.id, p.full_name
@@ -47,10 +43,7 @@ begin
   values (p_club_id, v_target_user_id, p_role, 'active', nullif(trim(p_title), ''), auth.uid())
   on conflict (club_id, user_id) do update
     set status = 'active',
-        role = case
-          when v_caller_role = 'admin' then excluded.role
-          else public.club_members.role
-        end,
+        role = excluded.role,
         title = coalesce(excluded.title, public.club_members.title)
   returning id into v_member_id;
 

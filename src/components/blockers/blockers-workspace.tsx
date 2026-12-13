@@ -53,12 +53,14 @@ export function BlockersWorkspace({
   events,
   tasks,
   members,
+  canReport,
   canResolve,
 }: {
   blockers: BlockerItemView[];
   events: { id: string; title: string }[];
   tasks: { id: string; title: string }[];
   members: ClubMemberOption[];
+  canReport: boolean;
   canResolve: boolean;
 }) {
   const router = useRouter();
@@ -132,13 +134,15 @@ export function BlockersWorkspace({
           ))}
         </div>
 
-        <Button size="sm" onClick={() => setShowReport((v) => !v)}>
-          <Plus className="h-4 w-4" />
-          {showReport ? "Close Form" : "Report Blocker"}
-        </Button>
+        {canReport ? (
+          <Button size="sm" onClick={() => setShowReport((v) => !v)}>
+            <Plus className="h-4 w-4" />
+            {showReport ? "Close Form" : "Report Blocker"}
+          </Button>
+        ) : null}
       </div>
 
-      {showReport ? (
+      {showReport && canReport ? (
         <Card className="border-destructive/30">
           <CardHeader>
             <CardTitle>Report a Blocker</CardTitle>

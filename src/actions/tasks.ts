@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyClubRecord } from "@/lib/auth/club-scope";
-import { requireClubContext, requireClubPermission } from "@/lib/auth/guards";
-import { hasPermission } from "@/lib/constants/roles";
+import { requireClubPermission } from "@/lib/auth/guards";
 import { dispatchNotification, logClubActivity } from "@/lib/services/activity";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { TaskStatus } from "@/lib/supabase/types";
@@ -250,7 +249,7 @@ export async function updateTaskStatusAction(
   }
 
   try {
-    const ctx = await requireClubContext();
+    const ctx = await requireClubPermission("tasks:assign");
     const supabase = await createServerSupabaseClient();
     if (!supabase) return { ok: false, message: "Supabase is not configured." };
 
@@ -262,16 +261,6 @@ export async function updateTaskStatusAction(
       .maybeSingle();
 
     if (!existing) return { ok: false, message: "Task not found." };
-
-    const canAssign = hasPermission(ctx.activeMembership.role, "tasks:assign");
-    const isAssignee = existing.assignee_id === ctx.activeMembership.id;
-
-    if (!canAssign && !isAssignee) {
-      return {
-        ok: false,
-        message: "Only task owners or team leads can update this task status.",
-      };
-    }
 
     const { error } = await supabase
       .from("tasks")
@@ -366,7 +355,7 @@ export async function addTaskCommentAction(input: {
   }
 
   try {
-    const ctx = await requireClubContext();
+    const ctx = await requireClubPermission("tasks:assign");
     const supabase = await createServerSupabaseClient();
     if (!supabase) return { ok: false, message: "Supabase is not configured." };
 
@@ -413,7 +402,7 @@ export async function uploadTaskAttachmentAction(
   formData: FormData
 ): Promise<ActionResult> {
   try {
-    const ctx = await requireClubContext();
+    const ctx = await requireClubPermission("tasks:assign");
     const supabase = await createServerSupabaseClient();
     if (!supabase) return { ok: false, message: "Supabase is not configured." };
 

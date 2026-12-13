@@ -291,20 +291,10 @@ export function RegisterForm() {
         ) : null}
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="reg-club">
-          Club Workspace Name{" "}
-          <span className="font-normal text-muted-foreground">(optional)</span>
-        </Label>
-        <Input
-          id="reg-club"
-          placeholder="e.g., Nova Makers Club"
-          {...form.register("clubName")}
-        />
-        <p className="text-[11px] text-muted-foreground">
-          Leave blank if you are joining an existing club later.
-        </p>
-      </div>
+      <p className="text-[11px] text-muted-foreground">
+        After registering, ask a Club Admin or Team Leader to add your email to
+        a club workspace.
+      </p>
 
       <Button
         type="submit"

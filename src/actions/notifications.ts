@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAuthContext } from "@/lib/auth/guards";
+import { canModifyFeatures } from "@/lib/constants/roles";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   notificationPreferencesSchema,
@@ -14,6 +15,13 @@ export async function markNotificationReadAction(
 ): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
+    if (!ctx.memberships.some((m) => canModifyFeatures(m.role))) {
+      return {
+        ok: false,
+        message: "Only Club Admins or Team Leaders can modify notification status.",
+      };
+    }
+
     const supabase = await createServerSupabaseClient();
     if (!supabase) return { ok: false, message: "Supabase is not configured." };
 
@@ -39,6 +47,13 @@ export async function markNotificationReadAction(
 export async function markAllNotificationsReadAction(): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
+    if (!ctx.memberships.some((m) => canModifyFeatures(m.role))) {
+      return {
+        ok: false,
+        message: "Only Club Admins or Team Leaders can modify notification status.",
+      };
+    }
+
     const supabase = await createServerSupabaseClient();
     if (!supabase) return { ok: false, message: "Supabase is not configured." };
 
@@ -71,6 +86,13 @@ export async function updateNotificationPreferencesAction(
 
   try {
     const ctx = await requireAuthContext();
+    if (!ctx.memberships.some((m) => canModifyFeatures(m.role))) {
+      return {
+        ok: false,
+        message: "Only Club Admins or Team Leaders can modify reminder preferences.",
+      };
+    }
+
     const supabase = await createServerSupabaseClient();
     if (!supabase) return { ok: false, message: "Supabase is not configured." };
 

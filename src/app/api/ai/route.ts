@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { AuthorizationError, requireClubPermission } from "@/lib/auth/guards";
 import {
-  AiConfigurationError,
+  buildRuleBasedBlockerAdvice,
+  buildRuleBasedEventPlan,
+  buildRuleBasedEventSummary,
+  buildRuleBasedTaskBreakdown,
+  buildRuleBasedWeeklySummary,
+} from "@/lib/ai/deterministic-assistant";
+import {
   AiProviderError,
   generateStructuredAiJson,
 } from "@/lib/ai/provider";
@@ -12,6 +18,7 @@ import {
   aiRequestSchema,
   aiTaskBreakdownResponseSchema,
 } from "@/lib/ai/schemas";
+import { getEnvironmentStatus } from "@/lib/env";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { computeEventHealth } from "@/lib/services/event-health";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -53,26 +60,56 @@ export async function POST(request: Request) {
     const supabase = await createServerSupabaseClient();
     if (!supabase) {
       return NextResponse.json(
-        { ok: false, code: "UNCONFIGURED", message: "Supabase not configured." },
+        { ok: false, code: "UNCONFIGURED", message: "Database not configured." },
         { status: 503 }
       );
     }
 
+    const env = getEnvironmentStatus();
     const clubId = ctx.activeClub.id;
     const payload = parsed.data;
 
     if (payload.mode === "event_planner") {
+      if (!env.aiConfigured) {
+        return NextResponse.json({
+          ok: true,
+          mode: payload.mode,
+          engine: "rule-based",
+          suggestion: buildRuleBasedEventPlan({
+            eventName: payload.eventName,
+            eventDescription: payload.eventDescription,
+            category: payload.category,
+          }),
+        });
+      }
+
       const suggestion = await generateStructuredAiJson({
         systemPrompt:
-          "You are CLUB DESK AI, helping college club secretaries plan structured events. Return ONLY valid JSON matching { checklist: string[], tasks: [{ title, description, priority: 'low'|'medium'|'high'|'urgent', suggestedResponsibility, daysBeforeEvent: number }] }.",
+          "You are CLUB DESK AI, helping college club team leaders plan structured events. Return ONLY valid JSON matching { checklist: string[], tasks: [{ title, description, priority: 'low'|'medium'|'high'|'urgent', suggestedResponsibility, daysBeforeEvent: number }] }.",
         userPrompt: `Club: ${ctx.activeClub.name}\nEvent Name: ${payload.eventName}\nCategory: ${payload.category}\nEvent Date: ${payload.eventDate}\nDescription: ${payload.eventDescription}`,
         schema: aiEventPlanResponseSchema,
       });
 
-      return NextResponse.json({ ok: true, mode: payload.mode, suggestion });
+      return NextResponse.json({
+        ok: true,
+        mode: payload.mode,
+        engine: "llm",
+        suggestion,
+      });
     }
 
     if (payload.mode === "task_breakdown") {
+      if (!env.aiConfigured) {
+        return NextResponse.json({
+          ok: true,
+          mode: payload.mode,
+          engine: "rule-based",
+          suggestion: buildRuleBasedTaskBreakdown({
+            responsibility: payload.responsibility,
+          }),
+        });
+      }
+
       const suggestion = await generateStructuredAiJson({
         systemPrompt:
           "You are CLUB DESK AI. Break down a large college club responsibility into 3-8 actionable subtasks. Return ONLY valid JSON matching { subtasks: [{ title, description, priority: 'low'|'medium'|'high'|'urgent' }] }.",
@@ -80,7 +117,12 @@ export async function POST(request: Request) {
         schema: aiTaskBreakdownResponseSchema,
       });
 
-      return NextResponse.json({ ok: true, mode: payload.mode, suggestion });
+      return NextResponse.json({
+        ok: true,
+        mode: payload.mode,
+        engine: "llm",
+        suggestion,
+      });
     }
 
     if (payload.mode === "blocker_assistant") {
@@ -104,6 +146,18 @@ export async function POST(request: Request) {
         );
       }
 
+      if (!env.aiConfigured) {
+        return NextResponse.json({
+          ok: true,
+          mode: payload.mode,
+          engine: "rule-based",
+          suggestion: buildRuleBasedBlockerAdvice(
+            ctx.activeClub.name,
+            openBlockers
+          ),
+        });
+      }
+
       const suggestion = await generateStructuredAiJson({
         systemPrompt:
           "You are CLUB DESK AI. Summarize open blockers and propose practical next steps for student club leads. Return ONLY valid JSON matching { overview: string, recommendations: [{ blockerTitle, suggestedNextSteps: string[] }] }.",
@@ -111,7 +165,12 @@ export async function POST(request: Request) {
         schema: aiBlockerAssistantResponseSchema,
       });
 
-      return NextResponse.json({ ok: true, mode: payload.mode, suggestion });
+      return NextResponse.json({
+        ok: true,
+        mode: payload.mode,
+        engine: "llm",
+        suggestion,
+      });
     }
 
     if (payload.mode === "event_summary") {
@@ -144,6 +203,21 @@ export async function POST(request: Request) {
 
       const health = computeEventHealth(tasks ?? [], blockers ?? []);
 
+      if (!env.aiConfigured) {
+        return NextResponse.json({
+          ok: true,
+          mode: payload.mode,
+          engine: "rule-based",
+          health,
+          suggestion: buildRuleBasedEventSummary({
+            event,
+            health,
+            tasks: tasks ?? [],
+            blockers: blockers ?? [],
+          }),
+        });
+      }
+
       const suggestion = await generateStructuredAiJson({
         systemPrompt:
           "You are CLUB DESK AI. Write a concise, accurate event progress summary based strictly on the provided metrics, completed/pending/overdue tasks, and blockers. Return ONLY valid JSON matching { headline, summaryMarkdown, recommendedActions: string[] }.",
@@ -154,6 +228,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         mode: payload.mode,
+        engine: "llm",
         suggestion,
         health,
       });
@@ -187,6 +262,20 @@ export async function POST(request: Request) {
           .limit(10),
       ]);
 
+    if (!env.aiConfigured) {
+      return NextResponse.json({
+        ok: true,
+        mode: payload.mode,
+        engine: "rule-based",
+        suggestion: buildRuleBasedWeeklySummary({
+          clubName: ctx.activeClub.name,
+          recentLogs: recentLogs ?? [],
+          upcomingEvents: upcomingEvents ?? [],
+          openBlockers: openBlockers ?? [],
+        }),
+      });
+    }
+
     const suggestion = await generateStructuredAiJson({
       systemPrompt:
         "You are CLUB DESK AI. Create an accurate weekly overview of club activity, upcoming events, and unresolved blockers. Return ONLY valid JSON matching { headline, summaryMarkdown, recommendedActions: string[] }.",
@@ -194,7 +283,12 @@ export async function POST(request: Request) {
       schema: aiNarrativeSummaryResponseSchema,
     });
 
-    return NextResponse.json({ ok: true, mode: payload.mode, suggestion });
+    return NextResponse.json({
+      ok: true,
+      mode: payload.mode,
+      engine: "llm",
+      suggestion,
+    });
   } catch (err) {
     if (err instanceof AuthorizationError) {
       const status =
@@ -206,12 +300,6 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { ok: false, code: err.code, message: err.message },
         { status }
-      );
-    }
-    if (err instanceof AiConfigurationError) {
-      return NextResponse.json(
-        { ok: false, code: "AI_NOT_CONFIGURED", message: err.message },
-        { status: 503 }
       );
     }
     if (err instanceof AiProviderError) {

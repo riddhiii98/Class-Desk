@@ -22,9 +22,9 @@ export function AddMemberForm({ currentUserRole }: { currentUserRole: ClubRole }
   } | null>(null);
 
   const allowedRoles =
-    currentUserRole === "admin"
+    currentUserRole === "admin" || currentUserRole === "team_lead"
       ? CLUB_ROLES
-      : (["team_lead", "member"] as const);
+      : ([] as const);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

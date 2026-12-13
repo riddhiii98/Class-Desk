@@ -48,9 +48,11 @@ function resolveNotificationHref(
 export function NotificationsWorkspace({
   notifications,
   initialPreferences,
+  canEdit,
 }: {
   notifications: NotificationItemView[];
   initialPreferences: NotificationPreferences;
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [filter, setFilter] = React.useState<"unread" | "all">("all");
@@ -115,7 +117,7 @@ export function NotificationsWorkspace({
             </button>
           </div>
 
-          {unreadCount > 0 ? (
+          {canEdit && unreadCount > 0 ? (
             <Button type="button" variant="outline" size="sm" onClick={markAll}>
               <CheckCheck className="h-4 w-4" />
               Mark All Read
@@ -170,7 +172,7 @@ export function NotificationsWorkspace({
                       </div>
                     </div>
 
-                    {!n.isRead ? (
+                    {canEdit && !n.isRead ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -230,6 +232,7 @@ export function NotificationsWorkspace({
                   <span>{item.label}</span>
                   <input
                     type="checkbox"
+                    disabled={!canEdit}
                     checked={prefs[item.key]}
                     onChange={(e) =>
                       setPrefs((prev) => ({
@@ -245,16 +248,23 @@ export function NotificationsWorkspace({
                 <p className="text-xs text-success">{prefSavedMsg}</p>
               ) : null}
 
-              <Button type="submit" size="sm" className="w-full" disabled={savingPrefs}>
-                {savingPrefs ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  "Save Preferences"
-                )}
-              </Button>
+              {canEdit ? (
+                <Button type="submit" size="sm" className="w-full" disabled={savingPrefs}>
+                  {savingPrefs ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    "Save Preferences"
+                  )}
+                </Button>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Read-only mode: only Club Admins or Team Leaders can modify
+                  settings.
+                </p>
+              )}
             </form>
           </CardContent>
         </Card>

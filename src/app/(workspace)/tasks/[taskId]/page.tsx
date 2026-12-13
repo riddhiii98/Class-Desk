@@ -79,7 +79,7 @@ export default async function TaskDetailPage({
 
   const memberMap = new Map(members.map((m) => [m.id, m.fullName]));
   const canAssign = hasPermission(auth.activeMembership.role, "tasks:assign");
-  const isAssignee = task.assignee_id === auth.activeMembership.id;
+  const isAssignee = false;
 
   return (
     <div className="space-y-6">
@@ -143,6 +143,7 @@ export default async function TaskDetailPage({
             <CardContent>
               <TaskCommentsPanel
                 taskId={task.id}
+                canEdit={canAssign}
                 comments={(comments ?? []).map((c) => ({
                   id: c.id,
                   authorName: c.author_id
@@ -167,6 +168,7 @@ export default async function TaskDetailPage({
             <CardContent>
               <TaskAttachmentsPanel
                 taskId={task.id}
+                canEdit={canAssign}
                 attachments={(attachments ?? []).map((a) => ({
                   id: a.id,
                   fileName: a.file_name,

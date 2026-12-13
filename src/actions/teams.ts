@@ -158,19 +158,9 @@ export async function addClubMemberByEmailAction(
   }
 
   try {
-    const ctx = await requireClubPermission("events:manage");
+    const ctx = await requireClubPermission("members:manage");
     const supabase = await createServerSupabaseClient();
     if (!supabase) return { ok: false, message: "Supabase is not configured." };
-
-    if (
-      ctx.activeMembership.role !== "admin" &&
-      (parsed.data.role === "admin" || parsed.data.role === "secretary")
-    ) {
-      return {
-        ok: false,
-        message: "Only Club Admins can assign Admin or Secretary roles.",
-      };
-    }
 
     const { error } = await supabase.rpc("add_club_member_by_email", {
       p_club_id: ctx.activeClub.id,

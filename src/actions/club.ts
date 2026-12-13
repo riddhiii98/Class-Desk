@@ -27,7 +27,15 @@ export async function createClubWorkspaceAction(input: {
   }
 
   try {
-    await requireAuthContext();
+    const ctx = await requireAuthContext();
+    const isTeamLeader = ctx.memberships.some((m) => m.role === "team_lead");
+    if (!isTeamLeader) {
+      return {
+        ok: false,
+        message: "Only Team Leaders can add a new club.",
+      };
+    }
+
     const supabase = await createServerSupabaseClient();
     if (!supabase) {
       return { ok: false, message: "Supabase is not configured." };

@@ -318,9 +318,10 @@ create trigger on_auth_user_created
 
 -- ============================================================================
 -- Club Desk (Sync Sphere PS-01) â€” Row Level Security & Secure Workspace RPCs
+-- Policy: Only Admin or Team Lead may mutate club features;
+--         Only Team Leaders may create a new club workspace.
 -- ============================================================================
 
--- Helper functions (SECURITY DEFINER to avoid recursive RLS lookups)
 create or replace function public.is_club_member(target_club_id uuid)
 returns boolean
 language sql
@@ -384,7 +385,7 @@ as $$
   limit 1;
 $$;
 
--- Atomic workspace creation RPC: prevents self-assigning admin on arbitrary clubs
+-- Atomic workspace creation RPC: restricted strictly to Team Leaders
 create or replace function public.create_club_workspace(
   p_name text,
   p_tagline text default 'One Platform. Every Club. Everything Organized.',
@@ -398,12 +399,26 @@ set search_path = public
 as $$
 declare
   v_user_id uuid := auth.uid();
+  v_is_team_lead boolean;
   v_slug text;
   v_club_id uuid;
   v_member_id uuid;
 begin
   if v_user_id is null then
     raise exception 'Authentication required';
+  end if;
+
+  select exists (
+    select 1
+    from public.club_members cm
+    where cm.user_id = v_user_id
+      and cm.status = 'active'
+      and cm.role = 'team_lead'::public.club_role
+  )
+  into v_is_team_lead;
+
+  if not v_is_team_lead then
+    raise exception 'Only Team Leaders can add a new club';
   end if;
 
   if char_length(trim(coalesce(p_name, ''))) < 2 then
@@ -429,7 +444,7 @@ begin
   returning id into v_club_id;
 
   insert into public.club_members (club_id, user_id, role, status, title)
-  values (v_club_id, v_user_id, 'admin', 'active', 'Club Administrator')
+  values (v_club_id, v_user_id, 'team_lead', 'active', 'Team Leader')
   returning id into v_member_id;
 
   insert into public.activity_logs (club_id, actor_id, action, entity_type, entity_id, summary)
@@ -457,7 +472,7 @@ alter table public.activity_logs enable row level security;
 alter table public.event_reports enable row level security;
 alter table public.event_templates enable row level security;
 
--- 1. profiles: users see themselves & fellow club members; only edit own profile
+-- 1. profiles: users see themselves & fellow club members; only admin/team_lead can edit own profile
 create policy "profiles_select_self_or_fellow"
   on public.profiles for select
   using (
@@ -472,175 +487,140 @@ create policy "profiles_select_self_or_fellow"
     )
   );
 
-create policy "profiles_update_own"
+create policy "profiles_update_own_privileged"
   on public.profiles for update
-  using (id = auth.uid())
+  using (
+    id = auth.uid()
+    and exists (
+      select 1
+      from public.club_members cm
+      where cm.user_id = auth.uid()
+        and cm.status = 'active'
+        and cm.role in ('admin'::public.club_role, 'team_lead'::public.club_role)
+    )
+  )
   with check (id = auth.uid());
 
--- 2. clubs: members can read; only admins can update/delete
+-- 2. clubs: members read; admin or team_lead manage
 create policy "clubs_select_member"
   on public.clubs for select
   using (public.is_club_member(id));
 
-create policy "clubs_update_admin"
+create policy "clubs_update_admin_or_lead"
   on public.clubs for update
-  using (public.has_club_role(id, array['admin'::public.club_role]))
-  with check (public.has_club_role(id, array['admin'::public.club_role]));
+  using (public.has_club_role(id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
-create policy "clubs_delete_admin"
+create policy "clubs_delete_admin_or_lead"
   on public.clubs for delete
-  using (public.has_club_role(id, array['admin'::public.club_role]));
+  using (public.has_club_role(id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
--- 3. club_members: members read; only admin/secretary manage (users cannot elevate own role)
+-- 3. club_members: members read; only admin or team_lead manage
 create policy "club_members_select_member"
   on public.club_members for select
   using (public.is_club_member(club_id));
 
-create policy "club_members_insert_admin_or_secretary"
+create policy "club_members_insert_admin_or_lead"
   on public.club_members for insert
-  with check (
-    public.has_club_role(club_id, array['admin'::public.club_role])
-    or (
-      public.has_club_role(club_id, array['secretary'::public.club_role])
-      and role in ('team_lead'::public.club_role, 'member'::public.club_role)
-    )
-  );
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
-create policy "club_members_update_admin_only"
+create policy "club_members_update_admin_or_lead"
   on public.club_members for update
-  using (public.has_club_role(club_id, array['admin'::public.club_role]))
-  with check (public.has_club_role(club_id, array['admin'::public.club_role]));
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
-create policy "club_members_delete_admin_only"
+create policy "club_members_delete_admin_or_lead"
   on public.club_members for delete
-  using (public.has_club_role(club_id, array['admin'::public.club_role]));
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
 -- 4 & 5. teams & team_members
 create policy "teams_select_member"
   on public.teams for select
   using (public.is_club_member(club_id));
 
-create policy "teams_write_leads"
+create policy "teams_write_admin_or_lead"
   on public.teams for all
-  using (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role]))
-  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role]));
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
 create policy "team_members_select_member"
   on public.team_members for select
   using (public.is_club_member(club_id));
 
-create policy "team_members_write_leads"
+create policy "team_members_write_admin_or_lead"
   on public.team_members for all
-  using (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role]))
-  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role]));
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
 -- 6. events & event_teams
 create policy "events_select_member"
   on public.events for select
   using (public.is_club_member(club_id));
 
-create policy "events_write_secretary_admin"
+create policy "events_write_admin_or_lead"
   on public.events for all
-  using (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role]))
-  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role]));
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
 create policy "event_teams_select_member"
   on public.event_teams for select
   using (public.is_club_member(club_id));
 
-create policy "event_teams_write_secretary_admin"
+create policy "event_teams_write_admin_or_lead"
   on public.event_teams for all
-  using (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role]))
-  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role]));
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
--- 7. tasks: members read club tasks; leads+ create/assign/delete; assignee can update status on own tasks
+-- 7. tasks: members read; only admin or team_lead mutate
 create policy "tasks_select_member"
   on public.tasks for select
   using (public.is_club_member(club_id));
 
-create policy "tasks_insert_leads"
-  on public.tasks for insert
-  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role]));
+create policy "tasks_write_admin_or_lead"
+  on public.tasks for all
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
-create policy "tasks_update_leads_or_assignee"
-  on public.tasks for update
-  using (
-    public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role])
-    or assignee_id = public.current_club_member_id(club_id)
-  )
-  with check (
-    public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role])
-    or assignee_id = public.current_club_member_id(club_id)
-  );
-
-create policy "tasks_delete_leads"
-  on public.tasks for delete
-  using (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role]));
-
--- 8 & 9. task_comments & task_attachments
+-- 8 & 9. task_comments & task_attachments: members read; only admin or team_lead write
 create policy "task_comments_select_member"
   on public.task_comments for select
   using (public.is_club_member(club_id));
 
-create policy "task_comments_insert_member"
-  on public.task_comments for insert
-  with check (
-    public.is_club_member(club_id)
-    and author_id = public.current_club_member_id(club_id)
-  );
-
-create policy "task_comments_delete_author_or_admin"
-  on public.task_comments for delete
-  using (
-    author_id = public.current_club_member_id(club_id)
-    or public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role])
-  );
+create policy "task_comments_write_admin_or_lead"
+  on public.task_comments for all
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
 create policy "task_attachments_select_member"
   on public.task_attachments for select
   using (public.is_club_member(club_id));
 
-create policy "task_attachments_insert_member"
-  on public.task_attachments for insert
-  with check (
-    public.is_club_member(club_id)
-    and uploaded_by = public.current_club_member_id(club_id)
-  );
+create policy "task_attachments_write_admin_or_lead"
+  on public.task_attachments for all
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
--- 10. blockers: any club member can report; leads/secretaries/admins manage & resolve
+-- 10. blockers: members read; only admin or team_lead write
 create policy "blockers_select_member"
   on public.blockers for select
   using (public.is_club_member(club_id));
 
-create policy "blockers_insert_member"
-  on public.blockers for insert
-  with check (
-    public.is_club_member(club_id)
-    and reported_by = public.current_club_member_id(club_id)
-  );
+create policy "blockers_write_admin_or_lead"
+  on public.blockers for all
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
-create policy "blockers_update_leads_or_reporter"
-  on public.blockers for update
-  using (
-    public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role])
-    or reported_by = public.current_club_member_id(club_id)
-  )
-  with check (
-    public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role, 'team_lead'::public.club_role])
-    or reported_by = public.current_club_member_id(club_id)
-  );
-
--- 11. announcements: members read; secretary/admin publish & manage
+-- 11. announcements: members read; only admin or team_lead write
 create policy "announcements_select_member"
   on public.announcements for select
   using (public.is_club_member(club_id));
 
-create policy "announcements_write_secretary_admin"
+create policy "announcements_write_admin_or_lead"
   on public.announcements for all
-  using (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role]))
-  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role]));
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
--- 12. notifications: user sees & marks only their own notifications
+-- 12. notifications: user reads own; admin or team_lead can dispatch scoped notifications
 create policy "notifications_select_own"
   on public.notifications for select
   using (user_id = auth.uid());
@@ -650,37 +630,38 @@ create policy "notifications_update_own"
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
-create policy "notifications_insert_member_scoped"
+create policy "notifications_insert_admin_or_lead"
   on public.notifications for insert
-  with check (public.is_club_member(club_id));
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
--- 13. activity_logs: club members read & append
+-- 13. activity_logs: club members read; admin or team_lead append
 create policy "activity_logs_select_member"
   on public.activity_logs for select
   using (public.is_club_member(club_id));
 
-create policy "activity_logs_insert_member"
+create policy "activity_logs_insert_admin_or_lead"
   on public.activity_logs for insert
-  with check (public.is_club_member(club_id));
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
--- 14. event_reports: club members read; secretary/admin create
+-- 14. event_reports: club members read; admin or team_lead create/delete
 create policy "event_reports_select_member"
   on public.event_reports for select
   using (public.is_club_member(club_id));
 
-create policy "event_reports_insert_secretary_admin"
-  on public.event_reports for insert
-  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role]));
+create policy "event_reports_write_admin_or_lead"
+  on public.event_reports for all
+  using (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
--- 15. event_templates: global (club_id is null) or own club templates
+-- 15. event_templates: global or own club read; admin or team_lead write
 create policy "event_templates_select"
   on public.event_templates for select
   using (club_id is null or public.is_club_member(club_id));
 
-create policy "event_templates_write_secretary_admin"
+create policy "event_templates_write_admin_or_lead"
   on public.event_templates for all
-  using (club_id is not null and public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role]))
-  with check (club_id is not null and public.has_club_role(club_id, array['admin'::public.club_role, 'secretary'::public.club_role]));
+  using (club_id is not null and public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]))
+  with check (club_id is not null and public.has_club_role(club_id, array['admin'::public.club_role, 'team_lead'::public.club_role]));
 
 
 -- ============================================================================
@@ -759,12 +740,8 @@ begin
   end if;
 
   v_caller_role := public.get_club_role(p_club_id);
-  if v_caller_role is null or v_caller_role not in ('admin', 'secretary') then
-    raise exception 'Only club admins or secretaries can add members';
-  end if;
-
-  if v_caller_role = 'secretary' and p_role in ('admin', 'secretary') then
-    raise exception 'Secretaries can only assign Team Lead or Member roles';
+  if v_caller_role is null or v_caller_role not in ('admin', 'team_lead') then
+    raise exception 'Only club admins or team leaders can add members';
   end if;
 
   select p.id, p.full_name
@@ -781,10 +758,7 @@ begin
   values (p_club_id, v_target_user_id, p_role, 'active', nullif(trim(p_title), ''), auth.uid())
   on conflict (club_id, user_id) do update
     set status = 'active',
-        role = case
-          when v_caller_role = 'admin' then excluded.role
-          else public.club_members.role
-        end,
+        role = excluded.role,
         title = coalesce(excluded.title, public.club_members.title)
   returning id into v_member_id;
 

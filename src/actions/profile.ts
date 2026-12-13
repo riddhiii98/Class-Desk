@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAuthContext } from "@/lib/auth/guards";
+import { canModifyFeatures } from "@/lib/constants/roles";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { profileSchema } from "@/lib/validation/auth";
 import type { ActionResult } from "@/actions/auth";
@@ -23,6 +24,14 @@ export async function updateProfileAction(input: {
 
   try {
     const ctx = await requireAuthContext();
+    const canEdit = ctx.memberships.some((m) => canModifyFeatures(m.role));
+    if (!canEdit) {
+      return {
+        ok: false,
+        message: "Only Club Admins or Team Leaders can modify profile settings.",
+      };
+    }
+
     const supabase = await createServerSupabaseClient();
     if (!supabase) {
       return { ok: false, message: "Supabase is not configured." };

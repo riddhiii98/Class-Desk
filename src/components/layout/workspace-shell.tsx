@@ -87,6 +87,8 @@ export function WorkspaceShell({
     setMobileDrawerPath(open ? pathname : null);
   }
 
+  const canCreateNewClub = clubs.some((c) => c.role === "team_lead");
+
   async function handleClubSwitch(clubId: string) {
     if (!clubId || clubId === activeClub?.id) return;
     setSwitchingClub(true);
@@ -151,13 +153,15 @@ export function WorkspaceShell({
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Active Club
             </span>
-            <Link
-              href="/onboarding"
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-            >
-              <Plus className="h-3 w-3" />
-              New
-            </Link>
+            {canCreateNewClub ? (
+              <Link
+                href="/onboarding"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+              >
+                <Plus className="h-3 w-3" />
+                New
+              </Link>
+            ) : null}
           </div>
           {clubs.length > 0 ? (
             <Select
@@ -173,7 +177,7 @@ export function WorkspaceShell({
                 </option>
               ))}
             </Select>
-          ) : (
+          ) : canCreateNewClub ? (
             <Link
               href="/onboarding"
               className={cn(
@@ -184,6 +188,10 @@ export function WorkspaceShell({
               <Plus className="h-3.5 w-3.5" />
               Create Club Workspace
             </Link>
+          ) : (
+            <p className="mt-1.5 text-[11px] text-muted-foreground">
+              No club assigned yet.
+            </p>
           )}
         </div>
       ) : null}

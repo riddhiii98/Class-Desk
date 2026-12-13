@@ -27,7 +27,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getAuthContext } from "@/lib/auth/session";
-import { ROLE_LABELS } from "@/lib/constants/roles";
+import { canModifyFeatures, ROLE_LABELS } from "@/lib/constants/roles";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -137,6 +137,7 @@ export default async function DashboardPage() {
 
   const displayName =
     auth.profile?.full_name || auth.user.email?.split("@")[0] || "Member";
+  const canEdit = canModifyFeatures(auth.activeMembership.role);
 
   return (
     <div className="space-y-6">
@@ -156,13 +157,14 @@ export default async function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/events/new"
-            className={buttonVariants({ size: "sm" })}
-          >
-            <Plus className="h-4 w-4" />
-            Plan Event
-          </Link>
+          {canEdit ? (
+            <Link href="/events/new" className={buttonVariants({ size: "sm" })}>
+              <Plus className="h-4 w-4" />
+              Plan Event
+            </Link>
+          ) : (
+            <Badge variant="muted">Read-Only Access</Badge>
+          )}
           <Link
             href="/tasks"
             className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -287,12 +289,17 @@ export default async function DashboardPage() {
                 <EmptyState
                   icon={CalendarDays}
                   title="No events scheduled yet"
-                  description="Create your club's first event to start tracking preparation checklists, teams, and task deadlines."
+                  description="Events created by Club Admins or Team Leaders will appear here with preparation checklists and deadlines."
                   action={
-                    <Link href="/events/new" className={buttonVariants({ size: "sm" })}>
-                      <Plus className="h-4 w-4" />
-                      Create First Event
-                    </Link>
+                    canEdit ? (
+                      <Link
+                        href="/events/new"
+                        className={buttonVariants({ size: "sm" })}
+                      >
+                        <Plus className="h-4 w-4" />
+                        Create First Event
+                      </Link>
+                    ) : undefined
                   }
                 />
               ) : (

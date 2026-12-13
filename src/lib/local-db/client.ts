@@ -463,6 +463,18 @@ export function createLocalDbClient(): SupabaseClient<Database> {
         const nowIso = new Date().toISOString();
 
         if (fnName === "create_club_workspace") {
+          const isTeamLead = db
+            .prepare(
+              "select 1 from club_members where user_id = ? and status = 'active' and role = 'team_lead' limit 1"
+            )
+            .get(userId);
+          if (!isTeamLead) {
+            return {
+              data: null,
+              error: { message: "Only Team Leaders can add a new club." },
+            };
+          }
+
           const name = String(args.p_name ?? "").trim();
           if (name.length < 2) {
             return {
@@ -496,7 +508,7 @@ export function createLocalDbClient(): SupabaseClient<Database> {
           );
 
           db.prepare(
-            "insert into club_members (id, club_id, user_id, role, status, title, joined_at, created_at, updated_at) values (?, ?, ?, 'admin', 'active', 'Club Administrator', ?, ?, ?)"
+            "insert into club_members (id, club_id, user_id, role, status, title, joined_at, created_at, updated_at) values (?, ?, ?, 'team_lead', 'active', 'Team Leader', ?, ?, ?)"
           ).run(memberId, clubId, userId, nowIso, nowIso, nowIso);
 
           db.prepare(
@@ -525,19 +537,10 @@ export function createLocalDbClient(): SupabaseClient<Database> {
             )
             .get(clubId, userId) as { id: string; role: string } | undefined;
 
-          if (!caller || (caller.role !== "admin" && caller.role !== "secretary")) {
+          if (!caller || (caller.role !== "admin" && caller.role !== "team_lead")) {
             return {
               data: null,
-              error: { message: "Only club admins or secretaries can add members" },
-            };
-          }
-
-          if (caller.role === "secretary" && (role === "admin" || role === "secretary")) {
-            return {
-              data: null,
-              error: {
-                message: "Secretaries can only assign Team Lead or Member roles",
-              },
+              error: { message: "Only club admins or team leaders can add members" },
             };
           }
 
@@ -562,7 +565,7 @@ export function createLocalDbClient(): SupabaseClient<Database> {
              values (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)
              on conflict (club_id, user_id) do update set
                status = 'active',
-               role = case when ? = 'admin' then excluded.role else club_members.role end,
+               role = excluded.role,
                title = coalesce(excluded.title, club_members.title),
                updated_at = excluded.updated_at`
           ).run(
@@ -574,8 +577,7 @@ export function createLocalDbClient(): SupabaseClient<Database> {
             userId,
             nowIso,
             nowIso,
-            nowIso,
-            caller.role
+            nowIso
           );
 
           db.prepare(

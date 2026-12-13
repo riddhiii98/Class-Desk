@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  buildRuleBasedBlockerAdvice,
+  buildRuleBasedEventPlan,
+  buildRuleBasedEventSummary,
+  buildRuleBasedTaskBreakdown,
+  buildRuleBasedWeeklySummary,
+} from "@/lib/ai/deterministic-assistant";
+import {
   AiConfigurationError,
   generateStructuredAiJson,
 } from "@/lib/ai/provider";
+import { computeEventHealth } from "@/lib/services/event-health";
 import {
   aiBlockerAssistantResponseSchema,
   aiEventPlanResponseSchema,
@@ -98,5 +106,64 @@ describe("Phase 6 Rate Limiter & AI Guardrails", () => {
 
     if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
     if (prevOpenai !== undefined) process.env.OPENAI_API_KEY = prevOpenai;
+  });
+
+  it("generates schema-valid results across all 5 rule-based assistant modes", () => {
+    const plan = buildRuleBasedEventPlan({
+      eventName: "Campus Hackathon",
+      eventDescription: "24-hour coding hackathon with sponsors and judges",
+      category: "Hackathon",
+    });
+    expect(aiEventPlanResponseSchema.safeParse(plan).success).toBe(true);
+
+    const breakdown = buildRuleBasedTaskBreakdown({
+      responsibility: "Coordinate venue booking and print badges and confirm speakers",
+    });
+    expect(aiTaskBreakdownResponseSchema.safeParse(breakdown).success).toBe(true);
+
+    const blockerAdvice = buildRuleBasedBlockerAdvice("Nova Makers Club", [
+      {
+        title: "Dean approval pending",
+        description: "Need advisor sign-off",
+        urgency: "critical",
+        status: "open",
+      },
+    ]);
+    expect(aiBlockerAssistantResponseSchema.safeParse(blockerAdvice).success).toBe(
+      true
+    );
+
+    const health = computeEventHealth(
+      [{ status: "completed", due_date: null }],
+      []
+    );
+    const evSummary = buildRuleBasedEventSummary({
+      event: {
+        title: "Demo Event",
+        starts_at: "2026-12-20T10:00:00Z",
+        venue: "Hall A",
+        status: "active",
+      },
+      health,
+      tasks: [{ title: "Setup", status: "completed", priority: "high" }],
+      blockers: [],
+    });
+    expect(aiNarrativeSummaryResponseSchema.safeParse(evSummary).success).toBe(
+      true
+    );
+
+    const weekly = buildRuleBasedWeeklySummary({
+      clubName: "Nova Makers Club",
+      recentLogs: [{ summary: "Created event" }],
+      upcomingEvents: [
+        {
+          title: "Workshop",
+          starts_at: "2026-12-22T10:00:00Z",
+          status: "planning",
+        },
+      ],
+      openBlockers: [],
+    });
+    expect(aiNarrativeSummaryResponseSchema.safeParse(weekly).success).toBe(true);
   });
 });

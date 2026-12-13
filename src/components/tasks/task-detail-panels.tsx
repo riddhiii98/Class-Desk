@@ -318,6 +318,7 @@ export function TaskEditPanel({
 export function TaskCommentsPanel({
   taskId,
   comments,
+  canEdit,
 }: {
   taskId: string;
   comments: {
@@ -326,6 +327,7 @@ export function TaskCommentsPanel({
     body: string;
     createdAt: string;
   }[];
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [body, setBody] = React.useState("");
@@ -345,20 +347,26 @@ export function TaskCommentsPanel({
 
   return (
     <div className="space-y-4">
-      <form onSubmit={submitComment} className="flex gap-2">
-        <Input
-          placeholder="Add a status note or question..."
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-        />
-        <Button type="submit" size="sm" disabled={sending || !body.trim()}>
-          {sending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Send className="h-4 w-4" />
-          )}
-        </Button>
-      </form>
+      {canEdit ? (
+        <form onSubmit={submitComment} className="flex gap-2">
+          <Input
+            placeholder="Add a status note or question..."
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          <Button type="submit" size="sm" disabled={sending || !body.trim()}>
+            {sending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
+          </Button>
+        </form>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          Read-only view — only Club Admins or Team Leaders can post comments.
+        </p>
+      )}
 
       {comments.length === 0 ? (
         <p className="text-xs text-muted-foreground">No comments yet.</p>
@@ -387,6 +395,7 @@ export function TaskCommentsPanel({
 export function TaskAttachmentsPanel({
   taskId,
   attachments,
+  canEdit,
 }: {
   taskId: string;
   attachments: {
@@ -395,6 +404,7 @@ export function TaskAttachmentsPanel({
     sizeBytes: number;
     createdAt: string;
   }[];
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [uploading, setUploading] = React.useState(false);
@@ -418,17 +428,19 @@ export function TaskAttachmentsPanel({
 
   return (
     <div className="space-y-3">
-      <form onSubmit={handleUpload} className="flex flex-wrap items-center gap-2">
-        <Input name="file" type="file" className="max-w-xs text-xs" />
-        <Button type="submit" size="sm" variant="outline" disabled={uploading}>
-          {uploading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Paperclip className="h-4 w-4" />
-          )}
-          Upload
-        </Button>
-      </form>
+      {canEdit ? (
+        <form onSubmit={handleUpload} className="flex flex-wrap items-center gap-2">
+          <Input name="file" type="file" className="max-w-xs text-xs" />
+          <Button type="submit" size="sm" variant="outline" disabled={uploading}>
+            {uploading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Paperclip className="h-4 w-4" />
+            )}
+            Upload
+          </Button>
+        </form>
+      ) : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       {attachments.length === 0 ? (
         <p className="text-xs text-muted-foreground">No files attached.</p>

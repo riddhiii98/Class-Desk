@@ -53,6 +53,10 @@ export default async function BlockersPage() {
     resolvedAt: b.resolved_at,
   }));
 
+  const canReport = hasPermission(
+    auth.activeMembership.role,
+    "blockers:report"
+  );
   const canResolve = hasPermission(
     auth.activeMembership.role,
     "blockers:resolve"
@@ -75,6 +79,7 @@ export default async function BlockersPage() {
         events={events ?? []}
         tasks={tasks ?? []}
         members={members}
+        canReport={canReport}
         canResolve={canResolve}
       />
     </div>

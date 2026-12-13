@@ -130,6 +130,6 @@ describe("Phase 4 Workspace Zod Schemas", () => {
       "utf8"
     );
     expect(sql).toContain("add_club_member_by_email");
-    expect(sql).toContain("Secretaries can only assign Team Lead or Member roles");
+    expect(sql).toContain("Only club admins or team leaders can add members");
   });
 });

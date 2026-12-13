@@ -56,8 +56,8 @@ export function ClubSettingsForm({
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
       {!canManage ? (
         <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
-          Only Club Admins can modify club workspace settings. You have read-only
-          access.
+          Only Club Admins or Team Leaders can modify club workspace settings.
+          You have read-only access.
         </div>
       ) : null}
 

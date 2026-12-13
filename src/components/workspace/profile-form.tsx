@@ -16,6 +16,7 @@ import type { z } from "zod";
 type FormValues = z.input<typeof profileSchema>;
 
 interface ProfileFormProps {
+  canEdit: boolean;
   initial: {
     fullName: string;
     email: string;
@@ -26,7 +27,7 @@ interface ProfileFormProps {
   };
 }
 
-export function ProfileForm({ initial }: ProfileFormProps) {
+export function ProfileForm({ canEdit, initial }: ProfileFormProps) {
   const router = useRouter();
   const [feedback, setFeedback] = React.useState<{
     type: "error" | "success";
@@ -56,6 +57,11 @@ export function ProfileForm({ initial }: ProfileFormProps) {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      {!canEdit ? (
+        <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
+          Read-only mode: only Club Admins or Team Leaders can save changes.
+        </div>
+      ) : null}
       {feedback ? (
         <div
           role="alert"
@@ -132,16 +138,18 @@ export function ProfileForm({ initial }: ProfileFormProps) {
         />
       </div>
 
-      <Button type="submit" disabled={form.formState.isSubmitting}>
-        {form.formState.isSubmitting ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Saving...
-          </>
-        ) : (
-          "Save Profile"
-        )}
-      </Button>
+      {canEdit ? (
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            "Save Profile"
+          )}
+        </Button>
+      ) : null}
     </form>
   );
 }
